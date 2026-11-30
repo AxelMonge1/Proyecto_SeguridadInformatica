@@ -19,7 +19,6 @@ public class EscuchaServidor implements Runnable {
         try {
             String respuesta;
             while ((respuesta = entrada.readLine()) != null) {
-                final String msg = respuesta;
                 if (respuesta.startsWith("LOGIN_OK|")) {
                     String[] partes = respuesta.split("\\|", 3);
                     if (partes.length == 3) {

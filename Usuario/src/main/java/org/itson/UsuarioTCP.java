@@ -5,6 +5,8 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.net.Socket;
+import javax.net.ssl.SSLSocket;
+import javax.net.ssl.SSLSocketFactory;
 import listener.ListenerServidor;
 
 public class UsuarioTCP {
@@ -20,12 +22,16 @@ public class UsuarioTCP {
     }
 
     public void conectar(ListenerServidor listener) throws IOException {
-        socket = new Socket(host, puerto);
-        entradaServidor = new BufferedReader(new InputStreamReader(socket.getInputStream()));
-        salidaServidor = new PrintWriter(socket.getOutputStream(), true);
-        Thread hiloEscucha = new Thread(new EscuchaServidor(entradaServidor, listener));
-        hiloEscucha.setDaemon(true);
-        hiloEscucha.start();
+        System.setProperty("javax.net.ssl.trustStore", "cliente.truststore");
+        System.setProperty("javax.net.ssl.trustStorePassword", "ClaveTruststore123");
+        SSLSocketFactory sslFactory = (SSLSocketFactory) SSLSocketFactory.getDefault();
+        SSLSocket sslSocket = (SSLSocket) sslFactory.createSocket(this.host, this.puerto);
+        sslSocket.setEnabledProtocols(new String[]{"TLSv1.3", "TLSv1.2"});
+        sslSocket.startHandshake();
+        this.socket = sslSocket;
+        this.salidaServidor = new PrintWriter(sslSocket.getOutputStream(), true);
+        this.entradaServidor = new BufferedReader(new InputStreamReader(sslSocket.getInputStream()));
+        new Thread(new EscuchaServidor(this.entradaServidor, listener)).start();
     }
 
     public void enviarCredenciales(String usuario, String contrasenia) {
@@ -36,8 +42,12 @@ public class UsuarioTCP {
 
     public void desconectar() {
         try {
-            if (salidaServidor != null) salidaServidor.println("SALIR");
-            if (socket != null && !socket.isClosed()) socket.close();
+            if (salidaServidor != null) {
+                salidaServidor.println("SALIR");
+            }
+            if (socket != null && !socket.isClosed()) {
+                socket.close();
+            }
         } catch (IOException ignored) {}
     }
 }

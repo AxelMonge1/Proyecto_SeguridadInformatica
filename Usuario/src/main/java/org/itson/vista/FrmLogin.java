@@ -161,7 +161,7 @@ public class FrmLogin extends javax.swing.JFrame implements ListenerServidor{
         }else{
             JOptionPane.showMessageDialog(this, "Bienvenido usuario");
         }
-        this.dispose();
+        //this.dispose();
     }
 
     @Override
