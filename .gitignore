@@ -25,5 +25,5 @@ replay_pid*
 
 db.properties
 *.keystore
-*.truestore
+*.truststore
 *.cer
