@@ -26,9 +26,9 @@ public class FrmAdmin extends javax.swing.JFrame {
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
-        jButton1 = new javax.swing.JButton();
-        jButton2 = new javax.swing.JButton();
-        jButton3 = new javax.swing.JButton();
+        btnCrearEleccion = new javax.swing.JButton();
+        btnRegistrarCandidatos = new javax.swing.JButton();
+        btnRevisarElecciones = new javax.swing.JButton();
         jLabel1 = new javax.swing.JLabel();
         jLabel2 = new javax.swing.JLabel();
 
@@ -37,34 +37,34 @@ public class FrmAdmin extends javax.swing.JFrame {
         setMinimumSize(new java.awt.Dimension(578, 409));
         setPreferredSize(new java.awt.Dimension(578, 409));
 
-        jButton1.setText("Crear Elección");
-        jButton1.setMaximumSize(new java.awt.Dimension(139, 30));
-        jButton1.setMinimumSize(new java.awt.Dimension(139, 30));
-        jButton1.setPreferredSize(new java.awt.Dimension(139, 30));
-        jButton1.addActionListener(new java.awt.event.ActionListener() {
+        btnCrearEleccion.setText("Crear Elección");
+        btnCrearEleccion.setMaximumSize(new java.awt.Dimension(139, 30));
+        btnCrearEleccion.setMinimumSize(new java.awt.Dimension(139, 30));
+        btnCrearEleccion.setPreferredSize(new java.awt.Dimension(139, 30));
+        btnCrearEleccion.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
-                jButton1ActionPerformed(evt);
+                btnCrearEleccionActionPerformed(evt);
             }
         });
 
-        jButton2.setText("Registrar Candidatos");
-        jButton2.setMaximumSize(new java.awt.Dimension(139, 30));
-        jButton2.setMinimumSize(new java.awt.Dimension(139, 30));
-        jButton2.setPreferredSize(new java.awt.Dimension(139, 30));
-        jButton2.addActionListener(new java.awt.event.ActionListener() {
+        btnRegistrarCandidatos.setText("Registrar Candidatos");
+        btnRegistrarCandidatos.setMaximumSize(new java.awt.Dimension(139, 30));
+        btnRegistrarCandidatos.setMinimumSize(new java.awt.Dimension(139, 30));
+        btnRegistrarCandidatos.setPreferredSize(new java.awt.Dimension(139, 30));
+        btnRegistrarCandidatos.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
-                jButton2ActionPerformed(evt);
+                btnRegistrarCandidatosActionPerformed(evt);
             }
         });
 
-        jButton3.setText("Revisar Votaciones");
-        jButton3.setActionCommand("Revisar Elecciones");
-        jButton3.setMaximumSize(new java.awt.Dimension(139, 30));
-        jButton3.setMinimumSize(new java.awt.Dimension(139, 30));
-        jButton3.setPreferredSize(new java.awt.Dimension(139, 30));
-        jButton3.addActionListener(new java.awt.event.ActionListener() {
+        btnRevisarElecciones.setText("Revisar Elecciones");
+        btnRevisarElecciones.setActionCommand("Revisar Elecciones");
+        btnRevisarElecciones.setMaximumSize(new java.awt.Dimension(139, 30));
+        btnRevisarElecciones.setMinimumSize(new java.awt.Dimension(139, 30));
+        btnRevisarElecciones.setPreferredSize(new java.awt.Dimension(139, 30));
+        btnRevisarElecciones.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
-                jButton3ActionPerformed(evt);
+                btnRevisarEleccionesActionPerformed(evt);
             }
         });
 
@@ -83,9 +83,9 @@ public class FrmAdmin extends javax.swing.JFrame {
             .addGroup(layout.createSequentialGroup()
                 .addGap(218, 218, 218)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
-                    .addComponent(jButton3, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(jButton2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(jButton1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addComponent(btnRevisarElecciones, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(btnRegistrarCandidatos, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(btnCrearEleccion, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addGap(0, 0, Short.MAX_VALUE))
             .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
                 .addContainerGap(159, Short.MAX_VALUE)
@@ -104,28 +104,32 @@ public class FrmAdmin extends javax.swing.JFrame {
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(jLabel2)
                 .addGap(56, 56, 56)
-                .addComponent(jButton1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addComponent(btnCrearEleccion, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(44, 44, 44)
-                .addComponent(jButton2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addComponent(btnRegistrarCandidatos, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(51, 51, 51)
-                .addComponent(jButton3, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addComponent(btnRevisarElecciones, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addContainerGap(106, Short.MAX_VALUE))
         );
 
         pack();
     }// </editor-fold>//GEN-END:initComponents
 
-    private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton1ActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_jButton1ActionPerformed
+    private void btnCrearEleccionActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCrearEleccionActionPerformed
+        
+        new FrmCrearEleccion(this).setVisible(true);
+        this.setVisible(false);
+    }//GEN-LAST:event_btnCrearEleccionActionPerformed
 
-    private void jButton3ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton3ActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_jButton3ActionPerformed
+    private void btnRevisarEleccionesActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRevisarEleccionesActionPerformed
+        new FrmAdminElecciones(this).setVisible(true);
+        this.setVisible(false);
+    }//GEN-LAST:event_btnRevisarEleccionesActionPerformed
 
-    private void jButton2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton2ActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_jButton2ActionPerformed
+    private void btnRegistrarCandidatosActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRegistrarCandidatosActionPerformed
+        new FrmAgregarCandidato(this).setVisible(true);
+        this.setVisible(false);
+    }//GEN-LAST:event_btnRegistrarCandidatosActionPerformed
 
     /**
      * @param args the command line arguments
@@ -163,9 +167,9 @@ public class FrmAdmin extends javax.swing.JFrame {
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
-    private javax.swing.JButton jButton1;
-    private javax.swing.JButton jButton2;
-    private javax.swing.JButton jButton3;
+    private javax.swing.JButton btnCrearEleccion;
+    private javax.swing.JButton btnRegistrarCandidatos;
+    private javax.swing.JButton btnRevisarElecciones;
     private javax.swing.JLabel jLabel1;
     private javax.swing.JLabel jLabel2;
     // End of variables declaration//GEN-END:variables
