@@ -19,6 +19,7 @@ public class FrmLogin extends javax.swing.JFrame implements ListenerServidor{
     private String host = "localhost";
     private int puerto = 5000;
     private UsuarioTCP usuarioTCP;
+    private FrmAdmin frmAdmin;
 
     /**
      * Creates new form FrmLogin
@@ -158,6 +159,8 @@ public class FrmLogin extends javax.swing.JFrame implements ListenerServidor{
         btnIniciarSesion.setEnabled(false);
         if(esAdmin){
             JOptionPane.showMessageDialog(this, "Bienvenido administrador");
+            frmAdmin.setVisible(true);
+            this.setVisible(false);
         }else{
             JOptionPane.showMessageDialog(this, "Bienvenido usuario");
         }
@@ -177,6 +180,6 @@ public class FrmLogin extends javax.swing.JFrame implements ListenerServidor{
     public void onErrorConexion(String error) {
         JOptionPane.showMessageDialog(this, error, "Error del servidor", JOptionPane.ERROR_MESSAGE);
         this.usuarioTCP = null;
-        btnIniciarSesion.setEnabled(false);    
+        btnIniciarSesion.setEnabled(false);
      }
 }
