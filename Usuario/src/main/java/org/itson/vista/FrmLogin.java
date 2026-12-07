@@ -6,6 +6,7 @@ package org.itson.vista;
 
 import java.io.IOException;
 import javax.swing.JOptionPane;
+import javax.swing.SwingUtilities;
 import listener.ListenerServidor;
 import org.itson.UsuarioTCP;
 
@@ -16,10 +17,7 @@ import org.itson.UsuarioTCP;
 public class FrmLogin extends javax.swing.JFrame implements ListenerServidor{
     
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(FrmLogin.class.getName());
-    private String host = "localhost";
-    private int puerto = 5000;
     private UsuarioTCP usuarioTCP;
-    private FrmAdmin frmAdmin;
 
     /**
      * Creates new form FrmLogin
@@ -99,23 +97,24 @@ public class FrmLogin extends javax.swing.JFrame implements ListenerServidor{
         // TODO add your handling code here:
         String usuario = txtUsuario.getText().trim();
         String contrasenia = txtContrasenia.getText();
-        if(!usuario.matches("^[a-zA-Z ]{5,15}$")){
-            JOptionPane.showMessageDialog(this, "Formato de usuario incorrecto");
-            return; 
+        if (!usuario.matches("^[\\w.-]+@[\\w.-]+\\.[a-zA-Z]{2,6}$")) {
+            JOptionPane.showMessageDialog(this, "Ingresa un correo electrónico válido.", "Formato incorrecto", JOptionPane.WARNING_MESSAGE);
+            return;
         }
-        if(!contrasenia.matches("^(?=.*[a-zA-Z])(?=.*\\d)[a-zA-Z0-9]{8,15}$")){
-            JOptionPane.showMessageDialog(this, "Formato de contraseña incorrecto");
+        if (!contrasenia.matches("^(?=.*[a-zA-Z])(?=.*\\d).{8,30}$")) {
+            JOptionPane.showMessageDialog(this, "La contraseña debe tener entre 8 y 30 caracteres, con letras y números.", "Formato incorrecto", JOptionPane.WARNING_MESSAGE);
             return;
         }
         btnIniciarSesion.setEnabled(false);
         try {
             if (this.usuarioTCP == null) {
-                this.usuarioTCP = new UsuarioTCP(host, puerto);
+                this.usuarioTCP = new UsuarioTCP();
                 this.usuarioTCP.conectar(this);
             }
             this.usuarioTCP.enviarCredenciales(usuario, contrasenia);
         } catch (IOException ex) {
             JOptionPane.showMessageDialog(this, "No se pudo conectar al servidor: " + ex.getMessage(), "Error de red", JOptionPane.ERROR_MESSAGE);
+            this.usuarioTCP = null;
             btnIniciarSesion.setEnabled(true);
         }
     }//GEN-LAST:event_btnIniciarSesionActionPerformed
@@ -129,20 +128,18 @@ public class FrmLogin extends javax.swing.JFrame implements ListenerServidor{
         /* If Nimbus (introduced in Java SE 6) is not available, stay with the default look and feel.
          * For details see http://download.oracle.com/javase/tutorial/uiswing/lookandfeel/plaf.html 
          */
-        try {
-            for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
-                if ("Nimbus".equals(info.getName())) {
-                    javax.swing.UIManager.setLookAndFeel(info.getClassName());
-                    break;
-                }
-            }
-        } catch (ReflectiveOperationException | javax.swing.UnsupportedLookAndFeelException ex) {
-            logger.log(java.util.logging.Level.SEVERE, null, ex);
-        }
         //</editor-fold>
-
-        /* Create and display the form */
-        java.awt.EventQueue.invokeLater(() -> new FrmLogin().setVisible(true));
+        try {
+                    for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
+                        if ("Nimbus".equals(info.getName())) {
+                            javax.swing.UIManager.setLookAndFeel(info.getClassName());
+                            break;
+                        }
+                    }
+                } catch (ReflectiveOperationException | javax.swing.UnsupportedLookAndFeelException ex) {
+                    logger.log(java.util.logging.Level.SEVERE, null, ex);
+                }
+                java.awt.EventQueue.invokeLater(() -> new FrmLogin().setVisible(true));
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
@@ -155,16 +152,16 @@ public class FrmLogin extends javax.swing.JFrame implements ListenerServidor{
 
     @Override
     public void onLoginExitoso(String mensaje, boolean esAdmin) {
-        JOptionPane.showMessageDialog(this, mensaje);
-        btnIniciarSesion.setEnabled(false);
-        if(esAdmin){
-            JOptionPane.showMessageDialog(this, "Bienvenido administrador");
-            frmAdmin.setVisible(true);
-            this.setVisible(false);
-        }else{
-            JOptionPane.showMessageDialog(this, "Bienvenido usuario");
-        }
-        //this.dispose();
+        SwingUtilities.invokeLater(() -> {
+            JOptionPane.showMessageDialog(this, mensaje);
+            if (esAdmin) {
+                FrmAdmin frmAdmin = new FrmAdmin(this.usuarioTCP);
+                frmAdmin.setVisible(true);
+            } else {
+                JOptionPane.showMessageDialog(this, "Bienvenido votante. (Pendiente ventana de votación)");
+            }
+            this.dispose();
+        });
     }
 
     @Override

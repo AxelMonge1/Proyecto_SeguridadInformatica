@@ -4,17 +4,56 @@
  */
 package org.itson.vista;
 
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+import javax.swing.JOptionPane;
+import org.itson.UsuarioTCP;
+
 /**
  *
  * @author tolan
  */
 public class FrmAdmin extends javax.swing.JFrame {
+    private UsuarioTCP usuarioTCP;
 
     /**
      * Creates new form FrmAdmin
      */
     public FrmAdmin() {
         initComponents();
+        setLocationRelativeTo(null);
+        configurarCierreSeguro();
+    }
+    
+    public FrmAdmin(UsuarioTCP usuarioTCP) {
+        this();
+        this.usuarioTCP = usuarioTCP;
+    }
+
+    public UsuarioTCP getUsuarioTCP() {
+        return usuarioTCP;
+    }
+    
+    private void configurarCierreSeguro() {
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent e) {
+                if (usuarioTCP != null) {
+                    usuarioTCP.desconectar();
+                }
+            }
+        });
+    }
+    
+    private boolean verificarSesionActiva() {
+        if (this.usuarioTCP == null) {
+            JOptionPane.showMessageDialog(this,
+                    "No hay una sesión autenticada con el servidor. Inicia sesión desde FrmLogin.",
+                    "Acceso no autorizado",
+                    JOptionPane.ERROR_MESSAGE);
+            return false;
+        }
+        return true;
     }
 
     /**
@@ -35,7 +74,6 @@ public class FrmAdmin extends javax.swing.JFrame {
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
         setMaximumSize(new java.awt.Dimension(578, 409));
         setMinimumSize(new java.awt.Dimension(578, 409));
-        setPreferredSize(new java.awt.Dimension(578, 409));
 
         btnCrearEleccion.setText("Crear Elección");
         btnCrearEleccion.setMaximumSize(new java.awt.Dimension(139, 30));
@@ -58,7 +96,6 @@ public class FrmAdmin extends javax.swing.JFrame {
         });
 
         btnRevisarElecciones.setText("Revisar Elecciones");
-        btnRevisarElecciones.setActionCommand("Revisar Elecciones");
         btnRevisarElecciones.setMaximumSize(new java.awt.Dimension(139, 30));
         btnRevisarElecciones.setMinimumSize(new java.awt.Dimension(139, 30));
         btnRevisarElecciones.setPreferredSize(new java.awt.Dimension(139, 30));
@@ -116,17 +153,25 @@ public class FrmAdmin extends javax.swing.JFrame {
     }// </editor-fold>//GEN-END:initComponents
 
     private void btnCrearEleccionActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCrearEleccionActionPerformed
-        
+        if (!verificarSesionActiva()) {
+            return;
+        }
         new FrmCrearEleccion(this).setVisible(true);
         this.setVisible(false);
     }//GEN-LAST:event_btnCrearEleccionActionPerformed
 
     private void btnRevisarEleccionesActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRevisarEleccionesActionPerformed
+        if (!verificarSesionActiva()) {
+            return;
+        }
         new FrmAdminElecciones(this).setVisible(true);
         this.setVisible(false);
     }//GEN-LAST:event_btnRevisarEleccionesActionPerformed
 
     private void btnRegistrarCandidatosActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRegistrarCandidatosActionPerformed
+        if (!verificarSesionActiva()) {
+            return;
+        }
         new FrmAgregarCandidato(this).setVisible(true);
         this.setVisible(false);
     }//GEN-LAST:event_btnRegistrarCandidatosActionPerformed

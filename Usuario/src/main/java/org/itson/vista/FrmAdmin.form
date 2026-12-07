@@ -9,9 +9,6 @@
     <Property name="minimumSize" type="java.awt.Dimension" editor="org.netbeans.beaninfo.editors.DimensionEditor">
       <Dimension value="[578, 409]"/>
     </Property>
-    <Property name="preferredSize" type="java.awt.Dimension" editor="org.netbeans.beaninfo.editors.DimensionEditor">
-      <Dimension value="[578, 409]"/>
-    </Property>
   </Properties>
   <SyntheticProperties>
     <SyntheticProperty name="formSizePolicy" type="int" value="1"/>
@@ -111,7 +108,6 @@
     <Component class="javax.swing.JButton" name="btnRevisarElecciones">
       <Properties>
         <Property name="text" type="java.lang.String" value="Revisar Elecciones"/>
-        <Property name="actionCommand" type="java.lang.String" value="Revisar Elecciones"/>
         <Property name="maximumSize" type="java.awt.Dimension" editor="org.netbeans.beaninfo.editors.DimensionEditor">
           <Dimension value="[139, 30]"/>
         </Property>
