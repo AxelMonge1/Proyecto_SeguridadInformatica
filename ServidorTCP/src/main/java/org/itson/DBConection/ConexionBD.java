@@ -5,6 +5,7 @@ import java.io.InputStream;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Properties;
@@ -48,17 +49,26 @@ public class ConexionBD {
                     "id INT AUTO_INCREMENT PRIMARY KEY, " +
                     "titulo VARCHAR(150) NOT NULL, " +
                     "descripcion TEXT, " +
-                    "estado ENUM('CREADA', 'ABIERTA', 'CERRADA') NOT NULL DEFAULT 'CREADA', " +
+                    "estado VARCHAR(20) NOT NULL DEFAULT 'CREADA', " +
                     "fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP, " +
                     "fecha_cierre TIMESTAMP NULL)";
             stmt.executeUpdate(sqlElecciones);
+            // Migración: el estado pasa de ENUM a texto para admitir 'FINALIZADA'
+            stmt.executeUpdate("ALTER TABLE elecciones MODIFY estado VARCHAR(20) NOT NULL DEFAULT 'CREADA'");
             String sqlCandidatos = "CREATE TABLE IF NOT EXISTS candidatos (" +
                     "id INT AUTO_INCREMENT PRIMARY KEY, " +
                     "eleccion_id INT NOT NULL, " +
                     "nombre VARCHAR(100) NOT NULL, " +
+                    "apellido_paterno VARCHAR(100), " +
+                    "apellido_materno VARCHAR(100), " +
+                    "partido VARCHAR(100), " +
                     "propuesta VARCHAR(255), " +
                     "FOREIGN KEY (eleccion_id) REFERENCES elecciones(id) ON DELETE CASCADE)";
             stmt.executeUpdate(sqlCandidatos);
+            // Migración para bases de datos creadas con el esquema anterior
+            agregarColumnaSiNoExiste(conn, nombreBD, "candidatos", "apellido_paterno", "VARCHAR(100)");
+            agregarColumnaSiNoExiste(conn, nombreBD, "candidatos", "apellido_materno", "VARCHAR(100)");
+            agregarColumnaSiNoExiste(conn, nombreBD, "candidatos", "partido", "VARCHAR(100)");
             String sqlPadron = "CREATE TABLE IF NOT EXISTS padron (" +
                     "id INT AUTO_INCREMENT PRIMARY KEY, " +
                     "eleccion_id INT NOT NULL, " +
@@ -89,6 +99,25 @@ public class ConexionBD {
             System.out.println("Esquema completo de base de datos inicializado correctamente.");
         } catch (SQLException e) {
             System.err.println("Error al inicializar MySQL: " + e.getMessage());
+        }
+    }
+
+    private static void agregarColumnaSiNoExiste(Connection conn, String bd, String tabla,
+                                                 String columna, String definicion) throws SQLException {
+        String sqlExiste = "SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS " +
+                "WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND COLUMN_NAME = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sqlExiste)) {
+            ps.setString(1, bd);
+            ps.setString(2, tabla);
+            ps.setString(3, columna);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return;
+                }
+            }
+        }
+        try (Statement stmt = conn.createStatement()) {
+            stmt.executeUpdate("ALTER TABLE " + tabla + " ADD COLUMN " + columna + " " + definicion);
         }
     }
 

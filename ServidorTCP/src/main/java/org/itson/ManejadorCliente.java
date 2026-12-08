@@ -10,6 +10,7 @@ public class ManejadorCliente implements Runnable {
     private final AtomicInteger conexionesActivas;
     private final int maxConexiones;
     private int idUsuario = -1;
+    private boolean esAdmin = false;
 
     public ManejadorCliente(Socket socket, AtomicInteger conexionesActivas, int maxConexiones) {
         this.socket = socket;
@@ -51,6 +52,8 @@ public class ManejadorCliente implements Runnable {
                         String respuesta = ServidorTCP.emitirVoto(this.idUsuario, sesion.getNombreUsuario(), partes[1], partes[2]);
                         salida.println(respuesta);
                     }
+                } else if (esComandoAdmin(mensaje)) {
+                    salida.println(procesarComandoAdmin(mensaje));
                 } else {
                     System.out.println("[" + sesion.getNombreUsuario() + "]: " + mensaje);
                 }
@@ -78,6 +81,7 @@ public class ManejadorCliente implements Runnable {
                         String[] datos = resultado.split("\\|", 3);
                         String rol = datos[0].equals("OK_ADMIN") ? "ADMIN" : "USER";
                         this.idUsuario = Integer.parseInt(datos[1]);
+                        this.esAdmin = rol.equals("ADMIN");
                         String nombreUsuario = datos[2];
                         sesion.setNombreUsuario(correo);
                         sesion.setAutenticado(true);
@@ -93,6 +97,42 @@ public class ManejadorCliente implements Runnable {
             }
         }
         return false;
+    }
+
+    private boolean esComandoAdmin(String mensaje) {
+        return mensaje.equals("LISTAR_ELECCIONES_ADMIN")
+                || mensaje.startsWith("CREAR_ELECCION|")
+                || mensaje.startsWith("FINALIZAR_ELECCION|")
+                || mensaje.startsWith("OBTENER_CANDIDATOS_ADMIN|")
+                || mensaje.startsWith("AGREGAR_CANDIDATO|");
+    }
+
+    private String procesarComandoAdmin(String mensaje) {
+        if (!esAdmin) {
+            return "ADMIN_ERROR:Operación no autorizada.";
+        }
+        String correo = sesion.getNombreUsuario();
+        if (mensaje.equals("LISTAR_ELECCIONES_ADMIN")) {
+            return ServidorTCP.listarEleccionesAdmin();
+        }
+        if (mensaje.startsWith("CREAR_ELECCION|")) {
+            String titulo = mensaje.substring("CREAR_ELECCION|".length());
+            return ServidorTCP.registrarEleccion(correo, titulo);
+        }
+        if (mensaje.startsWith("FINALIZAR_ELECCION|")) {
+            String id = mensaje.substring("FINALIZAR_ELECCION|".length());
+            return ServidorTCP.finalizarEleccion(correo, id);
+        }
+        if (mensaje.startsWith("OBTENER_CANDIDATOS_ADMIN|")) {
+            String id = mensaje.substring("OBTENER_CANDIDATOS_ADMIN|".length());
+            return ServidorTCP.obtenerCandidatosAdmin(id);
+        }
+        // AGREGAR_CANDIDATO|nombres|apellidoPaterno|apellidoMaterno|partido|idEleccion
+        String[] partes = mensaje.split("\\|", -1);
+        if (partes.length != 6) {
+            return "ADMIN_ERROR:Datos del candidato incompletos o con caracteres no permitidos.";
+        }
+        return ServidorTCP.registrarCandidato(correo, partes[1], partes[2], partes[3], partes[4], partes[5]);
     }
 
     private void cerrarConexion() {

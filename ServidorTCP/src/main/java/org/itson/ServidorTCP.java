@@ -10,6 +10,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.text.SimpleDateFormat;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -27,6 +28,10 @@ public class ServidorTCP {
     private static final long TIEMPO_BLOQUEO_MS = 3 * 60 * 1000L; // 3 minutos
     private static final ConcurrentHashMap<String, EstadoBloqueo> registroIntentos = new ConcurrentHashMap<>();
     private static final String HASH_GENESIS = "0000000000000000000000000000000000000000000000000000000000000000";
+    private static final String ESTADO_CREADA = "CREADA";
+    private static final String ESTADO_FINALIZADA = "FINALIZADA";
+    private static final String ESTADOS_VOTABLES = "'CREADA', 'ABIERTA'";
+    private static final int MAX_CANDIDATOS = 4; // FrmVotarCandidatos muestra 4 espacios
 
     private static class EstadoBloqueo {
         int intentosFallidos = 0;
@@ -138,8 +143,9 @@ public class ServidorTCP {
         String sql = "SELECT e.id, e.titulo, e.descripcion, " +
                      "CASE WHEN p.ya_voto = TRUE THEN 'Votado' ELSE 'Disponible' END AS estado_voto " +
                      "FROM elecciones e " +
-                     "INNER JOIN padron p ON e.id = p.eleccion_id AND p.usuario_id = ? " +
-                     "WHERE e.estado = 'ABIERTA'";
+                     "LEFT JOIN padron p ON e.id = p.eleccion_id AND p.usuario_id = ? " +
+                     "WHERE e.estado IN (" + ESTADOS_VOTABLES + ") " +
+                     "ORDER BY e.fecha_creacion DESC";
 
         StringBuilder sb = new StringBuilder();
         try (Connection conn = ConexionBD.obtenerConexion();
@@ -164,7 +170,8 @@ public class ServidorTCP {
 
     public static String obtenerCandidatos(String idEleccionStr) {
         // La tabla candidatos tiene: id, eleccion_id, nombre, propuesta
-        String sql = "SELECT id, nombre, propuesta FROM candidatos WHERE eleccion_id = ? LIMIT 4";
+        String sql = "SELECT id, nombre, apellido_paterno, apellido_materno, partido " +
+                     "FROM candidatos WHERE eleccion_id = ? ORDER BY id LIMIT " + MAX_CANDIDATOS;
         StringBuilder sb = new StringBuilder();
         try (Connection conn = ConexionBD.obtenerConexion();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -172,9 +179,11 @@ public class ServidorTCP {
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     if (sb.length() > 0) sb.append("#");
+                    String nombreCompleto = unirNombre(rs.getString("nombre"),
+                            rs.getString("apellido_paterno"), rs.getString("apellido_materno"));
                     sb.append(rs.getInt("id")).append(";")
-                      .append(limpiarTexto(rs.getString("nombre"))).append(";")
-                      .append(limpiarTexto(rs.getString("propuesta")));
+                      .append(limpiarTexto(nombreCompleto)).append(";")
+                      .append(limpiarTexto(rs.getString("partido")));
                 }
             }
         } catch (SQLException | NumberFormatException e) {
@@ -197,6 +206,7 @@ public class ServidorTCP {
 
         String sqlEleccion = "SELECT estado FROM elecciones WHERE id = ?";
         String sqlCandidato = "SELECT 1 FROM candidatos WHERE id = ? AND eleccion_id = ?";
+        String sqlAltaPadron = "INSERT IGNORE INTO padron (eleccion_id, usuario_id, ya_voto) VALUES (?, ?, FALSE)";
         String sqlPadron = "SELECT id, ya_voto FROM padron WHERE eleccion_id = ? AND usuario_id = ? FOR UPDATE";
         String sqlActualizarPadron = "UPDATE padron SET ya_voto = TRUE WHERE id = ?";
         String sqlUltimoHash = "SELECT hash_actual FROM votos WHERE eleccion_id = ? ORDER BY id DESC LIMIT 1 FOR UPDATE";
@@ -209,7 +219,7 @@ public class ServidorTCP {
                 try (PreparedStatement psElec = conn.prepareStatement(sqlEleccion)) {
                     psElec.setInt(1, idEleccion);
                     try (ResultSet rs = psElec.executeQuery()) {
-                        if (!rs.next() || !"ABIERTA".equalsIgnoreCase(rs.getString("estado"))) {
+                        if (!rs.next() || !esEstadoVotable(rs.getString("estado"))) {
                             conn.rollback();
                             return "VOTO_ERROR:Esta elección no está abierta para votación.";
                         }
@@ -229,6 +239,11 @@ public class ServidorTCP {
                 }
 
                 // 3. Verificar padrón y bloquear fila para evitar doble voto concurrente
+                try (PreparedStatement psAlta = conn.prepareStatement(sqlAltaPadron)) {
+                    psAlta.setInt(1, idEleccion);
+                    psAlta.setInt(2, idUsuario);
+                    psAlta.executeUpdate();
+                }
                 int idPadron;
                 try (PreparedStatement psPadron = conn.prepareStatement(sqlPadron)) {
                     psPadron.setInt(1, idEleccion);
@@ -305,7 +320,181 @@ public class ServidorTCP {
             System.err.println("No se pudo escribir en auditoria: " + e.getMessage());
         }
     }
+    
+    // --- OPERACIONES DE ADMINISTRADOR ---
 
+    /** Registra una elección con estado 'CREADA' y la fecha/hora actual como fecha de creación. */
+    public static String registrarEleccion(String correoAdmin, String titulo) {
+        if (titulo == null || titulo.isBlank()) {
+            return "ADMIN_ERROR:El nombre de la elección no puede estar vacío.";
+        }
+        String sql = "INSERT INTO elecciones (titulo, descripcion, estado, fecha_creacion) VALUES (?, ?, ?, ?)";
+        try (Connection conn = ConexionBD.obtenerConexion();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, titulo.trim());
+            ps.setString(2, "");
+            ps.setString(3, ESTADO_CREADA);
+            ps.setTimestamp(4, new Timestamp(System.currentTimeMillis()));
+            ps.executeUpdate();
+            registrarAuditoria(conn, "ELECCION_CREADA", correoAdmin, "Elección creada: " + titulo.trim());
+            return "ADMIN_OK|Elección \"" + limpiarTexto(titulo.trim()) + "\" creada correctamente.";
+        } catch (SQLException e) {
+            System.err.println("No se pudo registrar la elección: " + e.getMessage());
+            return "ADMIN_ERROR:No se pudo registrar la elección.";
+        }
+    }
+
+    /** Registra un candidato ligado a la elección indicada (candidatos.eleccion_id). */
+    public static String registrarCandidato(String correoAdmin, String nombres, String apellidoPaterno,
+                                            String apellidoMaterno, String partido, String idEleccionStr) {
+        if (nombres.isBlank() || apellidoPaterno.isBlank() || partido.isBlank()) {
+            return "Nombre, apellido paterno y partido son obligatorios.";
+        }
+        int idEleccion;
+        try {
+            idEleccion = Integer.parseInt(idEleccionStr);
+        } catch (NumberFormatException e) {
+            return "Elección inválida.";
+        }
+        String sqlEleccion = "SELECT estado FROM elecciones WHERE id = ? FOR UPDATE";
+        String sqlConteo = "SELECT COUNT(*) FROM candidatos WHERE eleccion_id = ?";
+        String sqlInsert = "INSERT INTO candidatos (nombre, apellido_paterno, apellido_materno, partido, eleccion_id) VALUES (?, ?, ?, ?, ?)";
+        try (Connection conn = ConexionBD.obtenerConexion()) {
+            conn.setAutoCommit(false);
+            try {
+                try (PreparedStatement ps = conn.prepareStatement(sqlEleccion)) {
+                    ps.setInt(1, idEleccion);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next()) {
+                            conn.rollback();
+                            return "ADMIN_ERROR:La elección seleccionada no existe.";
+                        }
+                        if (!esEstadoVotable(rs.getString("estado"))) {
+                            conn.rollback();
+                            return "ADMIN_ERROR:No se pueden agregar candidatos a una elección finalizada.";
+                        }
+                    }
+                }
+                try (PreparedStatement ps = conn.prepareStatement(sqlConteo)) {
+                    ps.setInt(1, idEleccion);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (rs.next() && rs.getInt(1) >= MAX_CANDIDATOS) {
+                            conn.rollback();
+                            return "ADMIN_ERROR:La elección ya tiene el máximo de " + MAX_CANDIDATOS + " candidatos.";
+                        }
+                    }
+                }
+                try (PreparedStatement ps = conn.prepareStatement(sqlInsert)) {
+                    ps.setString(1, nombres.trim());
+                    ps.setString(2, apellidoPaterno.trim());
+                    ps.setString(3, apellidoMaterno.trim());
+                    ps.setString(4, partido.trim());
+                    ps.setInt(5, idEleccion);
+                    ps.executeUpdate();
+                }
+                String nombreCompleto = unirNombre(nombres, apellidoPaterno, apellidoMaterno);
+                registrarAuditoria(conn, "CANDIDATO_AGREGADO", correoAdmin,
+                        "Candidato " + nombreCompleto + " agregado a elección ID " + idEleccion);
+                conn.commit();
+                return "ADMIN_OK|Candidato " + limpiarTexto(nombreCompleto) + " agregado correctamente.";
+            } catch (SQLException ex) {
+                conn.rollback();
+                throw ex;
+            }
+        } catch (SQLException e) {
+            System.err.println("No se pudo agregar al candidato: " + e.getMessage());
+            return "ADMIN_ERROR:No se pudo agregar al candidato.";
+        }
+    }
+
+    /** Lista todas las elecciones: id;titulo;estado;fecha_creacion;fecha_cierre */
+    public static String listarEleccionesAdmin() {
+        String sql = "SELECT id, titulo, estado, fecha_creacion, fecha_cierre FROM elecciones ORDER BY id";
+        StringBuilder sb = new StringBuilder();
+        try (Connection conn = ConexionBD.obtenerConexion();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                if (sb.length() > 0) sb.append("#");
+                sb.append(rs.getInt("id")).append(";")
+                  .append(limpiarTexto(rs.getString("titulo"))).append(";")
+                  .append(limpiarTexto(rs.getString("estado"))).append(";")
+                  .append(formatearFecha(rs.getTimestamp("fecha_creacion"))).append(";")
+                  .append(formatearFecha(rs.getTimestamp("fecha_cierre")));
+            }
+        } catch (SQLException e) {
+            System.err.println("Error al listar elecciones: " + e.getMessage());
+            return "ADMIN_ERROR:No se pudieron cargar las elecciones.";
+        }
+        return sb.length() == 0 ? "ELECCIONES_ADMIN|VACIO" : "ELECCIONES_ADMIN|" + sb;
+    }
+
+    /** Cambia el estado de la elección a 'FINALIZADA' y guarda la fecha de cierre. */
+    public static String finalizarEleccion(String correoAdmin, String idEleccionStr) {
+        int idEleccion;
+        try {
+            idEleccion = Integer.parseInt(idEleccionStr);
+        } catch (NumberFormatException e) {
+            return "ADMIN_ERROR:Elección inválida.";
+        }
+        String sql = "UPDATE elecciones SET estado = ?, fecha_cierre = ? WHERE id = ? AND estado <> ?";
+        try (Connection conn = ConexionBD.obtenerConexion();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, ESTADO_FINALIZADA);
+            ps.setTimestamp(2, new Timestamp(System.currentTimeMillis()));
+            ps.setInt(3, idEleccion);
+            ps.setString(4, ESTADO_FINALIZADA);
+            if (ps.executeUpdate() == 0) {
+                return "ADMIN_ERROR:La elección no existe o ya estaba finalizada.";
+            }
+            registrarAuditoria(conn, "ELECCION_FINALIZADA", correoAdmin, "Elección ID " + idEleccion + " finalizada");
+            return "ADMIN_OK|La elección fue finalizada correctamente.";
+        } catch (SQLException e) {
+            System.err.println("Error al finalizar elección: " + e.getMessage());
+            return "ADMIN_ERROR:No se pudo finalizar la elección.";
+        }
+    }
+
+    /** Candidatos de una elección para el administrador: nombre;apellido_paterno;apellido_materno */
+    public static String obtenerCandidatosAdmin(String idEleccionStr) {
+        String sql = "SELECT nombre, apellido_paterno, apellido_materno FROM candidatos WHERE eleccion_id = ? ORDER BY id";
+        StringBuilder sb = new StringBuilder();
+        try (Connection conn = ConexionBD.obtenerConexion();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, Integer.parseInt(idEleccionStr));
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    if (sb.length() > 0) sb.append("#");
+                    sb.append(limpiarTexto(rs.getString("nombre"))).append(";")
+                      .append(limpiarTexto(rs.getString("apellido_paterno"))).append(";")
+                      .append(limpiarTexto(rs.getString("apellido_materno")));
+                }
+            }
+        } catch (SQLException | NumberFormatException e) {
+            System.err.println("Error al obtener candidatos (admin): " + e.getMessage());
+            return "CANDIDATOS_ADMIN|VACIO";
+        }
+        return sb.length() == 0 ? "CANDIDATOS_ADMIN|VACIO" : "CANDIDATOS_ADMIN|" + sb;
+    }
+
+    private static boolean esEstadoVotable(String estado) {
+        return ESTADO_CREADA.equalsIgnoreCase(estado) || "ABIERTA".equalsIgnoreCase(estado);
+    }
+
+    private static String unirNombre(String nombre, String apellidoPaterno, String apellidoMaterno) {
+        StringBuilder sb = new StringBuilder();
+        for (String parte : new String[]{nombre, apellidoPaterno, apellidoMaterno}) {
+            if (parte != null && !parte.isBlank()) {
+                if (sb.length() > 0) sb.append(" ");
+                sb.append(parte.trim());
+            }
+        }
+        return sb.toString();
+    }
+
+    private static String formatearFecha(Timestamp ts) {
+        return ts == null ? "-" : new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(ts);
+    }
     private static String calcularSHA256(String entrada) throws NoSuchAlgorithmException {
         MessageDigest digest = MessageDigest.getInstance("SHA-256");
         byte[] hashBytes = digest.digest(entrada.getBytes(StandardCharsets.UTF_8));
