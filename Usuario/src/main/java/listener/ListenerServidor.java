@@ -18,4 +18,11 @@ public interface ListenerServidor {
     default void onVotoConfirmado(String mensaje) {}
     default void onVotoRechazado(String motivo) {}
     default void onEleccionesRecibidas(List<String[]> elecciones){}
+    // Administrador
+    /** Cada elemento: {id, titulo, estado, fechaCreacion, fechaCierre} */
+    default void onEleccionesAdminRecibidas(List<String[]> elecciones) {}
+    /** Cada elemento: {nombre, apellidoPaterno, apellidoMaterno} */
+    default void onCandidatosAdminRecibidos(List<String[]> candidatos) {}
+    default void onOperacionAdminExitosa(String mensaje) {}
+    default void onOperacionAdminFallida(String motivo) {}
 }

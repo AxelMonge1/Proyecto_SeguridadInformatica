@@ -4,11 +4,15 @@
  */
 package org.itson.vista;
 
+import javax.swing.JOptionPane;
+import listener.ListenerServidor;
+import org.itson.UsuarioTCP;
+
 /**
  *
  * @author tolan
  */
-public class FrmCrearEleccion extends javax.swing.JFrame {
+public class FrmCrearEleccion extends javax.swing.JFrame implements ListenerServidor {
     private FrmAdmin frmAdmin;
     /**
      * Creates new form FrmCrearEleccion
@@ -28,9 +32,9 @@ public class FrmCrearEleccion extends javax.swing.JFrame {
     private void initComponents() {
 
         jLabel1 = new javax.swing.JLabel();
-        jTextField1 = new javax.swing.JTextField();
+        txtNombre = new javax.swing.JTextField();
         btnCancelar = new javax.swing.JButton();
-        jButton2 = new javax.swing.JButton();
+        btnCrear = new javax.swing.JButton();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         setMaximumSize(new java.awt.Dimension(578, 409));
@@ -38,10 +42,10 @@ public class FrmCrearEleccion extends javax.swing.JFrame {
 
         jLabel1.setText("Nombre de la Eleccción:");
 
-        jTextField1.setText("Nombre");
-        jTextField1.addActionListener(new java.awt.event.ActionListener() {
+        txtNombre.setText("Nombre");
+        txtNombre.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
-                jTextField1ActionPerformed(evt);
+                txtNombreActionPerformed(evt);
             }
         });
 
@@ -52,7 +56,12 @@ public class FrmCrearEleccion extends javax.swing.JFrame {
             }
         });
 
-        jButton2.setText("Crear Elección");
+        btnCrear.setText("Crear Elección");
+        btnCrear.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnCrearActionPerformed(evt);
+            }
+        });
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
         getContentPane().setLayout(layout);
@@ -66,10 +75,10 @@ public class FrmCrearEleccion extends javax.swing.JFrame {
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addGroup(layout.createSequentialGroup()
                         .addGap(18, 18, 18)
-                        .addComponent(jTextField1, javax.swing.GroupLayout.PREFERRED_SIZE, 186, javax.swing.GroupLayout.PREFERRED_SIZE))
+                        .addComponent(txtNombre, javax.swing.GroupLayout.PREFERRED_SIZE, 186, javax.swing.GroupLayout.PREFERRED_SIZE))
                     .addGroup(layout.createSequentialGroup()
                         .addGap(71, 71, 71)
-                        .addComponent(jButton2)))
+                        .addComponent(btnCrear)))
                 .addContainerGap(139, Short.MAX_VALUE))
         );
         layout.setVerticalGroup(
@@ -78,31 +87,71 @@ public class FrmCrearEleccion extends javax.swing.JFrame {
                 .addGap(177, 177, 177)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(jLabel1)
-                    .addComponent(jTextField1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addComponent(txtNombre, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addGap(36, 36, 36)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(btnCancelar)
-                    .addComponent(jButton2))
+                    .addComponent(btnCrear))
                 .addContainerGap(151, Short.MAX_VALUE))
         );
 
         pack();
     }// </editor-fold>//GEN-END:initComponents
 
-    private void jTextField1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jTextField1ActionPerformed
+    private void txtNombreActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtNombreActionPerformed
         // TODO add your handling code here:
-    }//GEN-LAST:event_jTextField1ActionPerformed
+    }//GEN-LAST:event_txtNombreActionPerformed
 
     private void btnCancelarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCancelarActionPerformed
         frmAdmin.setVisible(true);
         this.dispose();
     }//GEN-LAST:event_btnCancelarActionPerformed
 
+    private void btnCrearActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCrearActionPerformed
+        String nombre = txtNombre.getText().trim();
+        if (nombre.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Ingresa el nombre de la elección.", "Dato requerido", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        if (!UsuarioTCP.textoValido(nombre)) {
+            JOptionPane.showMessageDialog(this, "El nombre no puede contener los caracteres | ; #", "Formato incorrecto", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        UsuarioTCP usuarioTCP = frmAdmin.getUsuarioTCP();
+        if (usuarioTCP == null) {
+            return;
+        }
+        btnCrear.setEnabled(false);
+        usuarioTCP.setListener(this);
+        usuarioTCP.crearEleccion(nombre);
+    }//GEN-LAST:event_btnCrearActionPerformed
+
+    @Override
+    public void onOperacionAdminExitosa(String mensaje) {
+        JOptionPane.showMessageDialog(this, mensaje, "Elección creada", JOptionPane.INFORMATION_MESSAGE);
+        frmAdmin.setVisible(true);
+        this.dispose();
+    }
+
+    @Override
+    public void onOperacionAdminFallida(String motivo) {
+        JOptionPane.showMessageDialog(this, motivo, "Error", JOptionPane.ERROR_MESSAGE);
+        btnCrear.setEnabled(true);
+    }
+
+    @Override
+    public void onErrorConexion(String error) {
+        JOptionPane.showMessageDialog(this, "Error de conexión con el servidor: " + error, "Error de red", JOptionPane.ERROR_MESSAGE);
+        frmAdmin.dispose();
+        new FrmLogin().setVisible(true);
+        this.dispose();
+    }
+
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnCancelar;
-    private javax.swing.JButton jButton2;
+    private javax.swing.JButton btnCrear;
     private javax.swing.JLabel jLabel1;
-    private javax.swing.JTextField jTextField1;
+    private javax.swing.JTextField txtNombre;
     // End of variables declaration//GEN-END:variables
 }

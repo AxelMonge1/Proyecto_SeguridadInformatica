@@ -58,6 +58,20 @@ public class EscuchaServidor implements Runnable {
                 } else if (respuesta.startsWith("VOTO_ERROR:")) {
                     String motivo = respuesta.substring("VOTO_ERROR:".length());
                     SwingUtilities.invokeLater(() -> actual.onVotoRechazado(motivo));
+                } else if (respuesta.startsWith("ELECCIONES_ADMIN|")) {
+                    String payload = respuesta.substring("ELECCIONES_ADMIN|".length());
+                    List<String[]> elecciones = parsearLista(payload, 5);
+                    SwingUtilities.invokeLater(() -> actual.onEleccionesAdminRecibidas(elecciones));
+                } else if (respuesta.startsWith("CANDIDATOS_ADMIN|")) {
+                    String payload = respuesta.substring("CANDIDATOS_ADMIN|".length());
+                    List<String[]> candidatos = parsearLista(payload, 3);
+                    SwingUtilities.invokeLater(() -> actual.onCandidatosAdminRecibidos(candidatos));
+                } else if (respuesta.startsWith("ADMIN_OK|")) {
+                    String mensaje = respuesta.substring("ADMIN_OK|".length());
+                    SwingUtilities.invokeLater(() -> actual.onOperacionAdminExitosa(mensaje));
+                } else if (respuesta.startsWith("ADMIN_ERROR:")) {
+                    String motivo = respuesta.substring("ADMIN_ERROR:".length());
+                    SwingUtilities.invokeLater(() -> actual.onOperacionAdminFallida(motivo));
                 }
             }
 

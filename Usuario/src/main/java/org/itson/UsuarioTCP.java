@@ -85,6 +85,35 @@ public class UsuarioTCP {
         enviarMensaje("EMITIR_VOTO|" + idEleccion + "|" + idCandidato);
     }
 
+    // --- Administrador ---
+
+    public void solicitarEleccionesAdmin() {
+        enviarMensaje("LISTAR_ELECCIONES_ADMIN");
+    }
+
+    public void crearEleccion(String titulo) {
+        enviarMensaje("CREAR_ELECCION|" + titulo);
+    }
+
+    public void finalizarEleccion(String idEleccion) {
+        enviarMensaje("FINALIZAR_ELECCION|" + idEleccion);
+    }
+
+    public void solicitarCandidatosAdmin(String idEleccion) {
+        enviarMensaje("OBTENER_CANDIDATOS_ADMIN|" + idEleccion);
+    }
+
+    public void agregarCandidato(String nombres, String apellidoPaterno, String apellidoMaterno,
+                                 String partido, String idEleccion) {
+        enviarMensaje("AGREGAR_CANDIDATO|" + nombres + "|" + apellidoPaterno + "|" + apellidoMaterno
+                + "|" + partido + "|" + idEleccion);
+    }
+
+    /** Los datos viajan separados por | ; # así que no se permiten en los campos de texto. */
+    public static boolean textoValido(String texto) {
+        return texto != null && !texto.contains("|") && !texto.contains(";") && !texto.contains("#");
+    }
+
     public void desconectar() {
         try {
             if (this.escuchaServidor != null) {

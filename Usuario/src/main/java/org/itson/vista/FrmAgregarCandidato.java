@@ -4,18 +4,79 @@
  */
 package org.itson.vista;
 
+import java.util.ArrayList;
+import java.util.List;
+import javax.swing.DefaultComboBoxModel;
+import javax.swing.JOptionPane;
+import listener.ListenerServidor;
+import org.itson.UsuarioTCP;
+
 /**
  *
  * @author tolan
  */
-public class FrmAgregarCandidato extends javax.swing.JFrame {
+public class FrmAgregarCandidato extends javax.swing.JFrame implements ListenerServidor {
     private FrmAdmin frmAdmin;
+    private final List<String> idsElecciones = new ArrayList<>();
     /**
      * Creates new form FrmAgregarCandidato
      */
     public FrmAgregarCandidato(FrmAdmin frmAdmin) {
         this.frmAdmin = frmAdmin;
         initComponents();
+        cargarElecciones();
+    }
+
+    private void cargarElecciones() {
+        jComboBox1.setModel(new DefaultComboBoxModel<>());
+        idsElecciones.clear();
+        UsuarioTCP usuarioTCP = frmAdmin.getUsuarioTCP();
+        if (usuarioTCP != null) {
+            usuarioTCP.setListener(this);
+            usuarioTCP.solicitarEleccionesAdmin();
+        }
+    }
+
+    @Override
+    public void onEleccionesAdminRecibidas(List<String[]> elecciones) {
+        DefaultComboBoxModel<String> modeloCombo = new DefaultComboBoxModel<>();
+        idsElecciones.clear();
+        for (String[] e : elecciones) {
+            // e = {id, titulo, estado, fechaCreacion, fechaCierre}
+            if (!"FINALIZADA".equalsIgnoreCase(e[2])) {
+                idsElecciones.add(e[0]);
+                modeloCombo.addElement(e[1]);
+            }
+        }
+        jComboBox1.setModel(modeloCombo);
+        if (idsElecciones.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "No hay elecciones disponibles. Crea una elección primero.",
+                    "Sin elecciones", JOptionPane.INFORMATION_MESSAGE);
+        }
+    }
+
+    @Override
+    public void onOperacionAdminExitosa(String mensaje) {
+        JOptionPane.showMessageDialog(this, mensaje, "Candidato agregado", JOptionPane.INFORMATION_MESSAGE);
+        jButton4.setEnabled(true);
+        jTextField2.setText("");
+        jTextField3.setText("");
+        jTextField4.setText("");
+        jTextField5.setText("");
+    }
+
+    @Override
+    public void onOperacionAdminFallida(String motivo) {
+        JOptionPane.showMessageDialog(this, motivo, "Error", JOptionPane.ERROR_MESSAGE);
+        jButton4.setEnabled(true);
+    }
+
+    @Override
+    public void onErrorConexion(String error) {
+        JOptionPane.showMessageDialog(this, "Error de conexión con el servidor: " + error, "Error de red", JOptionPane.ERROR_MESSAGE);
+        frmAdmin.dispose();
+        new FrmLogin().setVisible(true);
+        this.dispose();
     }
 
     /**
@@ -65,7 +126,6 @@ public class FrmAgregarCandidato extends javax.swing.JFrame {
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         setMaximumSize(new java.awt.Dimension(578, 409));
         setMinimumSize(new java.awt.Dimension(578, 409));
-        setPreferredSize(new java.awt.Dimension(578, 409));
         setSize(new java.awt.Dimension(578, 409));
 
         jLabel2.setText("Nombres del Candidato:");
@@ -225,6 +285,34 @@ public class FrmAgregarCandidato extends javax.swing.JFrame {
 
     private void jButton4ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton4ActionPerformed
         // TODO add your handling code here:
+        String nombres = jTextField2.getText().trim();
+        String apellidoPaterno = jTextField3.getText().trim();
+        String apellidoMaterno = jTextField4.getText().trim();
+        String partido = jTextField5.getText().trim();
+        int indice = jComboBox1.getSelectedIndex();
+        if (nombres.isEmpty() || apellidoPaterno.isEmpty() || partido.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Nombres, apellido paterno y partido son obligatorios.",
+                    "Datos incompletos", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        if (!UsuarioTCP.textoValido(nombres) || !UsuarioTCP.textoValido(apellidoPaterno)
+                || !UsuarioTCP.textoValido(apellidoMaterno) || !UsuarioTCP.textoValido(partido)) {
+            JOptionPane.showMessageDialog(this, "Los campos no pueden contener los caracteres | ; #",
+                    "Formato incorrecto", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        if (indice < 0 || indice >= idsElecciones.size()) {
+            JOptionPane.showMessageDialog(this, "Selecciona la elección en la que participará el candidato.",
+                    "Elección requerida", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        UsuarioTCP usuarioTCP = frmAdmin.getUsuarioTCP();
+        if (usuarioTCP == null) {
+            return;
+        }
+        jButton4.setEnabled(false);
+        usuarioTCP.setListener(this);
+        usuarioTCP.agregarCandidato(nombres, apellidoPaterno, apellidoMaterno, partido, idsElecciones.get(indice));
     }//GEN-LAST:event_jButton4ActionPerformed
 
 
