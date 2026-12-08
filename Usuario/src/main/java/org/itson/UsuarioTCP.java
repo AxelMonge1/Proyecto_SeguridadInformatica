@@ -18,6 +18,7 @@ public class UsuarioTCP {
     private Socket socket;
     private PrintWriter salidaServidor;
     private BufferedReader entradaServidor;
+    private EscuchaServidor escuchaServidor;
 
     static {
         try (InputStream input = UsuarioTCP.class.getClassLoader().getResourceAsStream("client.properties")) {
@@ -50,19 +51,54 @@ public class UsuarioTCP {
         this.socket = sslSocket;
         this.salidaServidor = new PrintWriter(sslSocket.getOutputStream(), true);
         this.entradaServidor = new BufferedReader(new InputStreamReader(sslSocket.getInputStream()));
-        new Thread(new EscuchaServidor(this.entradaServidor, listener)).start();
+        this.escuchaServidor = new EscuchaServidor(this.entradaServidor, listener);
+        Thread hiloEscucha = new Thread(this.escuchaServidor);
+        hiloEscucha.setDaemon(true);
+        hiloEscucha.start();
+    }
+
+    public void setListener(ListenerServidor listener) {
+        if (this.escuchaServidor != null) {
+            this.escuchaServidor.setListener(listener);
+        }
+    }
+
+    public void enviarMensaje(String mensaje) {
+        if (salidaServidor != null) {
+            salidaServidor.println(mensaje);
+        }
     }
 
     public void enviarCredenciales(String usuario, String contrasenia) {
-        if (salidaServidor != null) {
-            salidaServidor.println("LOGIN|" + usuario + "|" + contrasenia);
-        }
+        enviarMensaje("LOGIN|" + usuario + "|" + contrasenia);
+    }
+
+    public void solicitarEleccionesUsuario() {
+        enviarMensaje("OBTENER_ELECCIONES_USUARIO");
+    }
+
+    public void solicitarCandidatos(String idEleccion) {
+        enviarMensaje("OBTENER_CANDIDATOS|" + idEleccion);
+    }
+
+    public void emitirVoto(String idEleccion, String idCandidato) {
+        enviarMensaje("EMITIR_VOTO|" + idEleccion + "|" + idCandidato);
     }
 
     public void desconectar() {
         try {
-            if (salidaServidor != null) salidaServidor.println("SALIR");
-            if (socket != null && !socket.isClosed()) socket.close();
-        } catch (IOException ignored) {}
+            if (this.escuchaServidor != null) {
+                this.escuchaServidor.marcarCierreVoluntario();
+            }
+            if (salidaServidor != null) {
+                salidaServidor.println("SALIR");
+            }
+            if (socket != null && !socket.isClosed()) {
+                socket.close();
+            }
+        } catch (IOException ignored) {
+        } finally {
+            this.escuchaServidor = null;
+        }
     }
 }

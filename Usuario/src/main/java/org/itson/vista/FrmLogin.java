@@ -36,7 +36,7 @@ public class FrmLogin extends javax.swing.JFrame implements ListenerServidor{
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
-        jLabel1 = new javax.swing.JLabel();
+        lblCorreo = new javax.swing.JLabel();
         jLabel2 = new javax.swing.JLabel();
         txtUsuario = new javax.swing.JTextField();
         txtContrasenia = new javax.swing.JTextField();
@@ -44,7 +44,7 @@ public class FrmLogin extends javax.swing.JFrame implements ListenerServidor{
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
 
-        jLabel1.setText("Nombre de usuario");
+        lblCorreo.setText("Correo");
 
         jLabel2.setText("Contraseña");
 
@@ -64,21 +64,21 @@ public class FrmLogin extends javax.swing.JFrame implements ListenerServidor{
             .addGroup(layout.createSequentialGroup()
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addGroup(layout.createSequentialGroup()
-                        .addGap(235, 235, 235)
-                        .addComponent(jLabel1))
-                    .addGroup(layout.createSequentialGroup()
                         .addGap(253, 253, 253)
                         .addComponent(jLabel2))
                     .addGroup(layout.createSequentialGroup()
                         .addGap(232, 232, 232)
-                        .addComponent(btnIniciarSesion, javax.swing.GroupLayout.PREFERRED_SIZE, 113, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                        .addComponent(btnIniciarSesion, javax.swing.GroupLayout.PREFERRED_SIZE, 113, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addGroup(layout.createSequentialGroup()
+                        .addGap(263, 263, 263)
+                        .addComponent(lblCorreo)))
                 .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(layout.createSequentialGroup()
                 .addGap(58, 58, 58)
-                .addComponent(jLabel1)
+                .addComponent(lblCorreo)
                 .addGap(18, 18, 18)
                 .addComponent(txtUsuario, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(56, 56, 56)
@@ -144,8 +144,8 @@ public class FrmLogin extends javax.swing.JFrame implements ListenerServidor{
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnIniciarSesion;
-    private javax.swing.JLabel jLabel1;
     private javax.swing.JLabel jLabel2;
+    private javax.swing.JLabel lblCorreo;
     private javax.swing.JTextField txtContrasenia;
     private javax.swing.JTextField txtUsuario;
     // End of variables declaration//GEN-END:variables
@@ -158,7 +158,8 @@ public class FrmLogin extends javax.swing.JFrame implements ListenerServidor{
                 FrmAdmin frmAdmin = new FrmAdmin(this.usuarioTCP);
                 frmAdmin.setVisible(true);
             } else {
-                JOptionPane.showMessageDialog(this, "Bienvenido votante. (Pendiente ventana de votación)");
+                FrmUsuario frmUsuario = new FrmUsuario(this.usuarioTCP);
+                frmUsuario.setVisible(true);
             }
             this.dispose();
         });
@@ -177,6 +178,6 @@ public class FrmLogin extends javax.swing.JFrame implements ListenerServidor{
     public void onErrorConexion(String error) {
         JOptionPane.showMessageDialog(this, error, "Error del servidor", JOptionPane.ERROR_MESSAGE);
         this.usuarioTCP = null;
-        btnIniciarSesion.setEnabled(false);
+        btnIniciarSesion.setEnabled(true);
      }
 }

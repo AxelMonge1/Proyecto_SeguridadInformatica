@@ -4,12 +4,18 @@
  */
 package listener;
 
+import java.util.List;
+
 /**
  *
  * @author axelm
  */
 public interface ListenerServidor {
-    void onLoginExitoso(String mensaje, boolean esAdmin);
-    void onLoginFallido(String motivo);
-    void onErrorConexion(String error);
+    default void onLoginExitoso(String mensaje, boolean esAdmin) {}
+    default void onLoginFallido(String motivo) {}
+    default void onErrorConexion(String error) {}
+    default void onCandidatosRecibidos(List<String[]> candidatos) {}
+    default void onVotoConfirmado(String mensaje) {}
+    default void onVotoRechazado(String motivo) {}
+    default void onEleccionesRecibidas(List<String[]> elecciones){}
 }

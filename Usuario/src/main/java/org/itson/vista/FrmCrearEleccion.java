@@ -35,7 +35,6 @@ public class FrmCrearEleccion extends javax.swing.JFrame {
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         setMaximumSize(new java.awt.Dimension(578, 409));
         setMinimumSize(new java.awt.Dimension(578, 409));
-        setPreferredSize(new java.awt.Dimension(578, 409));
 
         jLabel1.setText("Nombre de la Eleccción:");
 
