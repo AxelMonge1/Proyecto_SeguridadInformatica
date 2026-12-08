@@ -130,7 +130,6 @@ public class FrmAgregarCandidato extends javax.swing.JFrame implements ListenerS
 
         jLabel2.setText("Nombres del Candidato:");
 
-        jTextField2.setText("Nombres");
         jTextField2.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jTextField2ActionPerformed(evt);
@@ -153,7 +152,6 @@ public class FrmAgregarCandidato extends javax.swing.JFrame implements ListenerS
 
         jLabel3.setText("Apellido Paterno del Candidato:");
 
-        jTextField3.setText("Apellido Paterno");
         jTextField3.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jTextField3ActionPerformed(evt);
@@ -162,7 +160,6 @@ public class FrmAgregarCandidato extends javax.swing.JFrame implements ListenerS
 
         jLabel4.setText("Apellido Materno del Candidato:");
 
-        jTextField4.setText("Apellido Materno");
         jTextField4.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jTextField4ActionPerformed(evt);
@@ -171,7 +168,6 @@ public class FrmAgregarCandidato extends javax.swing.JFrame implements ListenerS
 
         jLabel5.setText("Partido del Candidato:");
 
-        jTextField5.setText("Nombre del Partido");
         jTextField5.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jTextField5ActionPerformed(evt);
