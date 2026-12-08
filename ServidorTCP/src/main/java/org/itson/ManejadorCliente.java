@@ -1,4 +1,5 @@
 package org.itson;
+
 import java.io.*;
 import java.net.*;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -8,6 +9,7 @@ public class ManejadorCliente implements Runnable {
     private final SesionUsuario sesion;
     private final AtomicInteger conexionesActivas;
     private final int maxConexiones;
+    private int idUsuario = -1;
 
     public ManejadorCliente(Socket socket, AtomicInteger conexionesActivas, int maxConexiones) {
         this.socket = socket;
@@ -28,15 +30,30 @@ public class ManejadorCliente implements Runnable {
             if (!ejecutarInicioSesion(entrada, salida)) {
                 return;
             }
-            salida.println("Bienvenido, " + sesion.getNombreUsuario() + ". Escribe '/SALIR' para desconectarte.");
             String mensaje;
             while ((mensaje = entrada.readLine()) != null) {
-                if (mensaje.equalsIgnoreCase("/SALIR")) {
+                if (mensaje.equalsIgnoreCase("SALIR") || mensaje.equalsIgnoreCase("/SALIR")) {
                     salida.println("Desconectando");
                     break;
                 }
-                System.out.println("[" + sesion.getNombreUsuario() + "]: " + mensaje);
-                salida.println("Eco del servidor: " + mensaje);
+                if (mensaje.equals("OBTENER_ELECCIONES_USUARIO")) {
+                    String respuesta = ServidorTCP.obtenerEleccionesUsuario(this.idUsuario);
+                    salida.println(respuesta);
+                } else if (mensaje.startsWith("OBTENER_CANDIDATOS|")) {
+                    String[] partes = mensaje.split("\\|", 2);
+                    if (partes.length == 2) {
+                        String respuesta = ServidorTCP.obtenerCandidatos(partes[1]);
+                        salida.println(respuesta);
+                    }
+                } else if (mensaje.startsWith("EMITIR_VOTO|")) {
+                    String[] partes = mensaje.split("\\|", 3);
+                    if (partes.length == 3) {
+                        String respuesta = ServidorTCP.emitirVoto(this.idUsuario, sesion.getNombreUsuario(), partes[1], partes[2]);
+                        salida.println(respuesta);
+                    }
+                } else {
+                    System.out.println("[" + sesion.getNombreUsuario() + "]: " + mensaje);
+                }
             }
         } catch (IOException e) {
             System.out.println("Conexión perdida abruptamente con " + sesion.getNombreUsuario() + " (" + ipCliente + ")");
@@ -48,21 +65,23 @@ public class ManejadorCliente implements Runnable {
     private boolean ejecutarInicioSesion(BufferedReader entrada, PrintWriter salida) throws IOException {
         String linea;
         while ((linea = entrada.readLine()) != null) {
-            if (linea.equalsIgnoreCase("/SALIR")) {
+            if (linea.equalsIgnoreCase("SALIR") || linea.equalsIgnoreCase("/SALIR")) {
                 return false;
             }
             if (linea.startsWith("LOGIN|")) {
                 String[] partes = linea.split("\\|");
                 if (partes.length == 3) {
-                    String user = partes[1];
+                    String correo = partes[1];
                     String pass = partes[2];
-                    String resultado = ServidorTCP.validarLogin(user, pass);
-
-                    if (resultado.equals("OK_ADMIN") || resultado.equals("OK_USER")) {
-                        sesion.setNombreUsuario(user);
+                    String resultado = ServidorTCP.validarLogin(correo, pass);
+                    if (resultado.startsWith("OK_ADMIN|") || resultado.startsWith("OK_USER|")) {
+                        String[] datos = resultado.split("\\|", 3);
+                        String rol = datos[0].equals("OK_ADMIN") ? "ADMIN" : "USER";
+                        this.idUsuario = Integer.parseInt(datos[1]);
+                        String nombreUsuario = datos[2];
+                        sesion.setNombreUsuario(correo);
                         sesion.setAutenticado(true);
-                        String rol = resultado.equals("OK_ADMIN") ? "ADMIN" : "USER";
-                        salida.println("LOGIN_OK|" + rol + "|Bienvenido, " + user);
+                        salida.println("LOGIN_OK|" + rol + "|Bienvenido, " + nombreUsuario);
                         return true;
                     } else {
                         salida.println("LOGIN_ERROR:" + resultado);
@@ -84,6 +103,6 @@ public class ManejadorCliente implements Runnable {
             ServidorTCP.liberarUsuario(sesion.getNombreUsuario());
         }
         int restantes = conexionesActivas.decrementAndGet();
-        System.out.println("Cliente desconectado (" + sesion.getNombreUsuario() + ")");
+        System.out.println("Cliente desconectado (" + sesion.getNombreUsuario() + ") | Activos: " + restantes);
     }
 }
